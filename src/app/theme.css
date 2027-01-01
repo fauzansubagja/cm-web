@@ -1,0 +1,74 @@
+/* ===== Gaya baru untuk seluruh situs (dimuat setelah globals.css dan roster.css) ===== */
+
+/* Judul dan angka penting memakai font Clash */
+.page-header h1, .hero h1, .section-title h2, .card-header h2, .stat-card .value, .war-side .stars,
+.war-side .clan-name, .clan-head h1, .feed-head h3, .feed-score, .rk-name, .nav-brand span, .wk-chip b, .rs-num {
+  font-family: var(--font-clash), var(--font-jakarta), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.page-header h1, .rk-name { font-size: clamp(1.6rem, 6vw, 2.25rem); }
+.stat-card .label, .feed-stats dt, .player-table th { text-transform: none; letter-spacing: 0; }
+
+/* Emas = sedang dipilih. Merah hanya untuk aksi utama dan kekalahan. */
+.filter-btn.active, .round-tab.active, .rk-tab.active { background: rgba(251,191,36,0.14); border-color: var(--gold); color: var(--gold); }
+.nav-link.active { background: rgba(251,191,36,0.14); color: var(--gold); }
+.bottom-nav-btn.active { color: var(--gold); }
+.bottom-nav-btn .ico svg { display: block; width: 20px; height: 20px; }
+.icon { display: inline-block; vertical-align: -0.125em; }
+
+/* Tabel kecil: tidak perlu digeser di HP */
+.player-table.rs-compact { min-width: 0; }
+@media (max-width: 480px) { .player-table.rs-compact th, .player-table.rs-compact td { padding: 9px 6px; font-size: 0.76rem; } }
+.rs-th-name { display: flex; align-items: center; gap: 8px; }
+
+/* War dan Raid */
+.rs-tile.static { cursor: default; }
+.rs-pos { flex: none; min-width: 22px; color: var(--text-2); font-weight: 700; font-size: 0.8rem; }
+.rs-result { flex: none; text-align: right; }
+.rs-result b { display: block; color: var(--gold); font-size: 0.95rem; }
+
+/* Status diperbarui */
+.live-status { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 0.75rem; color: var(--text-2); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.live-dot.on { background: var(--green); }
+.live-refresh { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit; font-size: 1.1rem; cursor: pointer; }
+
+/* Ranked Tracker */
+.rk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rk-search { display: flex; flex-wrap: wrap; gap: 8px; }
+.rk-search .search-input { flex: 1 1 220px; }
+.rk-search .btn { justify-content: center; flex: 1 0 auto; }
+@media (min-width: 640px) { .rk-search .btn { flex-grow: 0; } }
+.rk-error { flex-basis: 100%; color: var(--red); font-size: 0.8rem; }
+.rk-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.rk-back { display: inline-block; margin-bottom: 12px; font-size: 0.85rem; color: var(--text-2); }
+.rk-follow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.rk-follow-card { display: flex; align-items: center; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.rk-follow-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 12px; }
+.rk-follow-main > div { flex: 1; min-width: 0; }
+.rk-follow-ph { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--surface-2); }
+.rk-follow-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-follow-sub, .rk-small { font-size: 0.75rem; }
+.rk-follow-sub, .rk-dim { color: var(--text-2); }
+.rk-icon-btn { width: 44px; height: 44px; flex: none; margin-right: 4px; background: none; border: 0; color: var(--text-2); cursor: pointer; }
+.rk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.rk-head-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rk-head-main > div { min-width: 0; overflow-wrap: anywhere; }
+.rk-head-actions { display: flex; gap: 8px; }
+.rk-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 16px 0; }
+.rk-tab { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.rk-table-wrap .player-table { min-width: 520px; }
+.player-table tr.rk-me { background: rgba(251,191,36,0.16); }
+.rk-link { font-weight: 700; }
+.rk-link:hover { color: var(--gold); }
+.rk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.rk-log { list-style: none; margin: 0; padding: 0; }
+.rk-log li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.rk-log li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rk-log-right { display: flex; flex: none; align-items: center; gap: 8px; }
+.rk-stars { color: var(--gold); }
+.rk-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; padding: 16px 12px 8px; }
+.rk-hour { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 120px; }
+.rk-bar { width: 100%; background: var(--gold); border-radius: 3px 3px 0 0; }
+.rk-hour span { height: 18px; font-size: 0.62rem; color: var(--text-2); }
