@@ -14,6 +14,7 @@ function compact(list: BattleItem[], type: "attack" | "defense") {
     destruction: b.destructionPercentage ?? 0,
     destructionPercentage: b.destructionPercentage ?? 0,
     trophies: b.trophies ?? 0,
+    duration: b.duration ?? 0,
   }));
 }
 

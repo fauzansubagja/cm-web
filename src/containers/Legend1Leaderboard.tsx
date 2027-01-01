@@ -213,13 +213,38 @@ function MemberRow({
 
 function DayList({ member }: { member: LegendMember }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
-  const items = member.rankedHistory?.items ?? [];
+  const items = [...(member.rankedHistory?.items ?? [])].sort((a, b) => a.day.localeCompare(b.day));
+
+  const formatSeason = (iso?: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  };
+
+  const seasonLabel = member.seasonStart && member.seasonEnd
+    ? `${formatSeason(member.seasonStart)} – ${formatSeason(member.seasonEnd)}`
+    : "Riwayat harian";
+
+  const totalAtk = items.reduce((s, it) => s + (it.attacks ?? 0), 0);
+  const totalDef = items.reduce((s, it) => s + (it.defenses ?? 0), 0);
+
+  // Hitung START/END dari closingTrophies
+  const rows = items.map((item, idx) => {
+    const end = item.closingTrophies ?? null;
+    const net = item.trophies ?? 0;
+    const start = end != null ? end - net : null;
+    return { ...item, start, end, net, dayNum: idx + 1 };
+  });
 
   return (
     <div>
-      <div className="lb-box-title" style={{ marginBottom: 10 }}>
-        <span>🕒 {member.seasonStart ?? "Riwayat harian"}</span>
-        <span className="gold">🏆 {member.trophies}</span>
+      <div style={{ marginBottom: 12 }}>
+        <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+          Legend Season Logs ({seasonLabel})
+        </div>
+        <div className="muted" style={{ fontSize: "0.8rem", marginTop: 2 }}>
+          • {totalAtk} attacks and {totalDef} defenses won
+        </div>
       </div>
 
       {items.length === 0 ? (
@@ -227,38 +252,55 @@ function DayList({ member }: { member: LegendMember }) {
           Belum ada riwayat harian Legend League.
         </p>
       ) : (
-        <div className="day-list">
-          {items.map((item) => {
-            const net = item.trophies ?? 0;
-            const dayOpen = openDay === item.day;
-            return (
-              <div className="day-row" key={`${member.tag}-${item.day}`}>
-                <button
-                  type="button"
-                  className="day-head"
-                  onClick={() => setOpenDay(dayOpen ? null : item.day)}
-                  aria-expanded={dayOpen}
-                >
-                  <span className="mono" style={{ fontWeight: 600 }}>
-                    {item.day}
-                  </span>
-                  <span className={net >= 0 ? "up" : "down"} style={{ fontWeight: 800 }}>
-                    🏆 {signed(net)}
-                  </span>
-                  <span className="up" style={{ fontWeight: 700 }}>
-                    ⚔ {signed(item.attackTrophies ?? 0)}{" "}
-                    <small className="muted">{item.attacks ?? 0}/8</small>
-                  </span>
-                  <span className="down" style={{ fontWeight: 700 }}>
-                    🛡 {item.defenseTrophies ?? 0}{" "}
-                    <small className="muted">{item.defenses ?? 0}/8</small>
-                  </span>
-                </button>
-
-                {dayOpen && <DayBattles tag={member.tag} day={item.day} />}
-              </div>
-            );
-          })}
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
+            <thead>
+              <tr style={{ color: "var(--text-3)", fontWeight: 600, textAlign: "right" }}>
+                <th style={{ textAlign: "left", padding: "6px 8px" }}>DAY</th>
+                <th style={{ padding: "6px 8px" }}>ATK</th>
+                <th style={{ padding: "6px 8px" }}>DEF</th>
+                <th style={{ padding: "6px 8px" }}>+/-</th>
+                <th style={{ padding: "6px 8px" }}>START</th>
+                <th style={{ padding: "6px 8px" }}>END</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const dayOpen = openDay === row.day;
+                return (
+                  <Fragment key={`${member.tag}-${row.day}`}>
+                    <tr
+                      onClick={() => setOpenDay(dayOpen ? null : row.day)}
+                      style={{ cursor: "pointer", borderTop: "1px solid var(--border)" }}
+                    >
+                      <td style={{ padding: "8px", fontWeight: 600 }}>{row.dayNum}</td>
+                      <td className="up" style={{ textAlign: "right", padding: "8px", fontWeight: 700 }}>
+                        {signed(row.attackTrophies ?? 0)}*
+                      </td>
+                      <td className="down" style={{ textAlign: "right", padding: "8px", fontWeight: 700 }}>
+                        {signed(row.defenseTrophies ?? 0)}*
+                      </td>
+                      <td className={row.net >= 0 ? "up" : "down"} style={{ textAlign: "right", padding: "8px", fontWeight: 800 }}>
+                        {signed(row.net)}
+                      </td>
+                      <td style={{ textAlign: "right", padding: "8px" }}>{row.start ?? "—"}</td>
+                      <td style={{ textAlign: "right", padding: "8px" }}>{row.end ?? "—"}</td>
+                    </tr>
+                    {dayOpen && (
+                      <tr>
+                        <td colSpan={6} style={{ padding: "0 8px 8px" }}>
+                          <DayBattles tag={member.tag} day={row.day} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="muted" style={{ fontSize: "0.75rem", textAlign: "center", marginTop: 10 }}>
+            The information may not include all attacks and defenses.
+          </p>
         </div>
       )}
     </div>
@@ -285,69 +327,76 @@ function DayBattles({ tag, day }: { tag: string; day: string }) {
   const attacks = data?.attacks ?? [];
   const defenses = data?.defenses ?? [];
 
+  const sum = (list: LegendBattleLogItem[]) => list.reduce((s, b) => s + (b.trophies ?? 0), 0);
+  const avg = (list: LegendBattleLogItem[]) => list.length ? (sum(list) / list.length).toFixed(1) : "0";
+
+  const relativeTime = (iso?: string) => {
+    if (!iso) return "";
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} minutes ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs} hours ago`;
+    return `${Math.floor(hrs / 24)} days ago`;
+  };
+
+  const BattleCol = ({
+    title,
+    count,
+    list,
+    kind,
+  }: {
+    title: string;
+    count: number;
+    list: LegendBattleLogItem[];
+    kind: "atk" | "def";
+  }) => {
+    const total = sum(list);
+    return (
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 700, marginBottom: 4 }}>
+          {title} ({count}/8)
+        </div>
+        <div className={kind === "atk" ? "up" : "down"} style={{ fontWeight: 800, fontSize: "1.05rem" }}>
+          {signed(total)}
+          <span className="muted" style={{ fontWeight: 500, fontSize: "0.75rem", marginLeft: 6 }}>
+            ({avg(list)} average)
+          </span>
+        </div>
+        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 3 }}>
+          {list.length === 0 ? (
+            <span className="muted" style={{ fontSize: "0.78rem" }}>No data</span>
+          ) : (
+            list.map((b, i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", padding: "2px 0" }}>
+                <span className={kind === "atk" ? "up" : "down"} style={{ fontWeight: 700 }}>
+                  {kind === "atk" ? "⚔" : "🛡"} {signed(b.trophies ?? 0)}
+                </span>
+                <span className="muted">{relativeTime(b.time)}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="day-body">
+    <div style={{ padding: "10px 4px 6px" }}>
       {isLoading ? (
         <p className="muted" style={{ fontSize: "0.8rem" }}>
           <span className="spin">↻</span> Memuat battlelog...
         </p>
-      ) : isError || (attacks.length === 0 && defenses.length === 0) ? (
+      ) : isError ? (
         <p className="muted" style={{ fontSize: "0.8rem" }}>
           Detail battlelog tidak tersedia untuk tanggal ini.
         </p>
       ) : (
-        <div className="lb-grid">
-          <BattleList kind="atk" title="Attack" battles={attacks} />
-          <BattleList kind="def" title="Defense" battles={defenses} />
+        <div style={{ display: "flex", gap: 24 }}>
+          <BattleCol title="Attacks" count={attacks.length} list={attacks} kind="atk" />
+          <BattleCol title="Defenses" count={defenses.length} list={defenses} kind="def" />
         </div>
-      )}
-    </div>
-  );
-}
-
-function BattleList({
-  kind,
-  title,
-  battles,
-}: {
-  kind: "atk" | "def";
-  title: string;
-  battles: LegendBattleLogItem[];
-}) {
-  return (
-    <div>
-      <div className={`lb-box-title ${kind === "atk" ? "up" : "down"}`}>
-        <span>
-          {kind === "atk" ? "⚔" : "🛡"} {title} ({battles.length})
-        </span>
-      </div>
-      {battles.length === 0 ? (
-        <p className="muted" style={{ fontSize: "0.8rem" }}>
-          {kind === "atk" ? "Belum ada data serangan." : "Belum ada data pertahanan."}
-        </p>
-      ) : (
-        battles.map((b, idx) => {
-          const time = b.time
-            ? new Date(b.time).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
-            : null;
-          const t = b.trophies ?? 0;
-          return (
-            <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: battlelog tidak punya id unik
-              key={`${kind}-${b.time ?? idx}-${idx}`}
-              className={`battle ${kind}${b.stars === 3 ? " three" : ""}`}
-            >
-              <span className="t mono">{time ?? "—"}</span>
-              <span className="gold" style={{ fontWeight: 700 }}>
-                {b.stars ?? 0}★
-              </span>
-              <span>{b.destruction ?? 0}%</span>
-              <span className={kind === "atk" ? "up" : "down"} style={{ fontWeight: 700 }}>
-                🏆 {signed(t)}
-              </span>
-            </div>
-          );
-        })
       )}
     </div>
   );

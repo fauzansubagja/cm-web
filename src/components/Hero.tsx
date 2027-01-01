@@ -40,7 +40,7 @@ export default function Hero() {
       {/* Hero mascots - Dark Days style */}
       <div className="hero-mascot-wrap absolute right-0 bottom-0 hidden md:block pointer-events-none">
         <Image
-          src="/heroes/maskot.png"
+          src="/heroes/bk.png"
           alt=""
           width={280}
           height={280}

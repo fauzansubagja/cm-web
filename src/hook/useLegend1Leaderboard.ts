@@ -39,6 +39,7 @@ export interface LegendBattleLogItem {
   opponentTag?: string;
   opponentName?: string;
   time?: string;
+  duration?: number;
   attacks?:string;
   defenses?:string;
 }

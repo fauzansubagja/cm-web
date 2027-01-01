@@ -1,12 +1,12 @@
 import Hero from "@/components/Hero";
 import BattleFeed from "@/containers/BattleFeed";
-import YourWeek from "@/containers/YourWeek";
+import BookmarkedPlayers from "@/containers/BookmarkedPlayers";
 
 export default function Home() {
   return (
     <>
       <Hero />
-      <YourWeek />
+      <BookmarkedPlayers />
       <BattleFeed />
     </>
   );

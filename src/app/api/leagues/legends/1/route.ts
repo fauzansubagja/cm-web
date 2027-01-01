@@ -95,45 +95,69 @@ export async function GET(request: Request) {
             : `#${rawMemberTag}`;
           const encodedPTag = encodeURIComponent(memberTagWithHash);
 
-          const [legendHistoryRes, statRankRes] = await Promise.all([
-            api.get(`/v2/player/${encodedPTag}/legend/series`),
-            api
-              .get(`/v2/player/${encodedPTag}/legend/season`)
-              .catch(() => null),
-          ]);
+          const statRankRes = await api
+            .get(`/v2/player/${encodedPTag}/legend/season`)
+            .catch(() => null);
 
-          const rawItems: LegendSeriesItem[] =
-            legendHistoryRes.data?.items ?? [];
-          const seasonStart = statRankRes?.data?.seasonStart; // "2026-11-23T05:00:00.000Z"
-          const seasonEnd = statRankRes?.data?.seasonEnd; // "2026-12-21T05:00:00.000Z" 
+          // Season aktual: 28 Dec 2026 – 25 Jan 2027
+          const KNOWN_SEASON_START = "2026-12-28";
+          const KNOWN_SEASON_END = "2027-01-25";
 
-          // Ekstrak format YYYY-MM-DD dari seasonStart dan seasonEnd
-          const startDateStr = seasonStart ? seasonStart.split("T")[0] : null;
-          const endDateStr = seasonEnd ? seasonEnd.split("T")[0] : null;
+          const apiStart = statRankRes?.data?.seasonStart?.split("T")[0] ?? null;
+          const apiEnd = statRankRes?.data?.seasonEnd?.split("T")[0] ?? null;
 
-          // Filter rawItems agar hanya mencakup hari di antara seasonStart dan seasonEnd
-          const filteredItems = rawItems.filter((item) => {
-            // Normalisasi item.day jika sewaktu-waktu berformat ISO string
-            const itemDayStr = item.day.split("T")[0];
+          // Pakai known dates untuk header & filter
+          const startDateStr = KNOWN_SEASON_START;
+          const endDateStr = KNOWN_SEASON_END;
 
-            if (startDateStr && itemDayStr < startDateStr) return false;
-            // Catatan: gunakan >= jika seasonEnd adalah batas eksklusif (hari reset musim baru)
-            if (endDateStr && itemDayStr >= endDateStr) return false;
+          // Hanya ambil sampai hari ini (jangan include hari masa depan)
+          const todayStr = new Date().toISOString().split("T")[0];
+          const effectiveBefore = todayStr < endDateStr ? todayStr : endDateStr;
 
-            return true;
+          const seriesParams = new URLSearchParams();
+          seriesParams.set("time[after]", startDateStr);
+          seriesParams.set("time[before]", effectiveBefore);
+
+          const seriesUrl = `/v2/player/${encodedPTag}/legend/series?${seriesParams.toString()}`;
+
+          const seriesRes = await api.get(seriesUrl).catch(() => ({ data: { items: [] } }));
+
+          const rawItems: LegendSeriesItem[] = seriesRes.data?.items ?? [];
+
+          // Buat map hari yang punya data
+          const dataByDay = new Map<string, LegendSeriesItem>();
+          for (const item of rawItems) {
+            const d = item.day.split("T")[0];
+            if (d >= startDateStr && d <= todayStr) {
+              dataByDay.set(d, item);
+            }
+          }
+
+          // Generate semua hari dari season start sampai hari ini
+          const allDays: string[] = [];
+          const cursor = new Date(startDateStr);
+          const end = new Date(todayStr > endDateStr ? endDateStr : todayStr);
+          while (cursor <= end) {
+            allDays.push(cursor.toISOString().split("T")[0]);
+            cursor.setDate(cursor.getDate() + 1);
+          }
+
+          const filteredItems = allDays.map((day) => {
+            const item = dataByDay.get(day);
+            return {
+              day,
+              attacks: item?.attacks ?? 0,
+              defenses: item?.defenses ?? 0,
+              attackTrophies: item?.attackTrophies ?? 0,
+              defenseTrophies: item?.defenseTrophies ?? 0,
+              trophies: item?.trophies ?? 0,
+              closingTrophies: item?.closingTrophies ?? null,
+            };
           });
 
-          // Gunakan filteredItems (bukan rawItems) untuk proses selanjutnya
+          // Gunakan filteredItems untuk proses selanjutnya
           const compactItems = [...filteredItems]
-            .sort((a, b) => b.day.localeCompare(a.day))
-            .map((item) => ({
-              day: item.day,
-              attacks: item.attacks,
-              defenses: item.defenses,
-              attackTrophies: item.attackTrophies,
-              defenseTrophies: item.defenseTrophies,
-              trophies: item.trophies,
-            }));
+            .sort((a, b) => b.day.localeCompare(a.day)); // newest first
 
           // Total trofi serangan dan pertahanan dihitung dari seluruh hari di musim ini
           const totalattackTrophies = compactItems.reduce(
@@ -196,8 +220,8 @@ export async function GET(request: Request) {
             totalattackTrophies,
             totaldefenseTrophies,
             leagueTier: member.leagueTier,
-            seasonStart,
-            seasonEnd,
+            seasonStart: `${KNOWN_SEASON_START}T05:00:00.000Z`,
+            seasonEnd: `${KNOWN_SEASON_END}T05:00:00.000Z`,
             rankedHistory: {
               items: compactItems,
             },
